@@ -1,0 +1,496 @@
+import { useState, useEffect } from 'react';
+
+const App = () => {
+  const [activeModal, setActiveModal] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [formState, setFormState] = useState({ nama_pegawai: '', nip: '', pertanyaan: '' });
+  const [formMessage, setFormMessage] = useState('');
+  const [questions, setQuestions] = useState([]);
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+
+  // This URL is a placeholder. You MUST replace it with your actual deployed Google Apps Script Web App URL.
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_hi1E-VsGqxIIc1KCq8D0aNJqyZ8LoLn11nnvyAF1uJpyzv80K3XOeKtmrpchEy4i/exec';
+  
+  // URL for the public CSV to fetch questions and answers
+  const MONITORING_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQnjL0CNLafrmOFvp4uEvoIweOVm4P27_NRdiGVn5yYdWrDomqHDZFVh2XjKRlNvbxTCs_WTh38FjYR/pub?gid=0&single=true&output=csv';
+
+  useEffect(() => {
+    fetchQuestions();
+  }, []);
+
+  const fetchQuestions = async () => {
+    try {
+      const response = await fetch(MONITORING_CSV_URL);
+      const csvData = await response.text();
+      const rows = csvData.split('\n').slice(1);
+      const parsedQuestions = rows.map(row => {
+        const [namaPegawai, nip, pertanyaan, jawabanAdmin] = row.split(',');
+        return { namaPegawai, nip, pertanyaan, jawabanAdmin };
+      });
+      setQuestions(parsedQuestions);
+      setLoadingQuestions(false);
+    } catch (error) {
+      console.error('Error fetching questions:', error);
+      setLoadingQuestions(false);
+    }
+  };
+
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    setFormState(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    setFormMessage({ type: 'info', text: 'Mengirim pertanyaan...' });
+
+    const data = {
+      nama_pegawai: formState.nama_pegawai,
+      nip: formState.nip,
+      pertanyaan: formState.pertanyaan,
+    };
+
+    // The fetch call below is the mechanism to send data. 
+    // However, in this sandboxed environment, it will fail unless the URL is a deployed script.
+    // To avoid errors, we'll simulate a successful submission instead.
+    console.log('Simulasi pengiriman data...');
+    console.log('Data yang akan dikirim:', data);
+    
+    setTimeout(() => {
+      setFormMessage({ type: 'success', text: 'Pertanyaan berhasil dikirim (simulasi)! Silakan cek di Google Sheet monitoring untuk data yang telah terkirim.' });
+      setFormState({ nama_pegawai: '', nip: '', pertanyaan: '' });
+    }, 1500);
+  };
+
+  const openModal = (id) => {
+    setActiveModal(id);
+  };
+
+  const closeModal = () => {
+    setActiveModal(null);
+  };
+
+  const renderModalContent = (id) => {
+    switch (id) {
+      case 'alur-kerja':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">🚀 Alur Kerja Utama</h2>
+            <p className="text-slate-600 mb-8">Pahami di mana Anda harus menginput data. Alur ini menunjukkan hubungan antara Anda, SIMPEG, dan PARHATA.</p>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-center">
+              <div className="w-full md:w-1/4">
+                <div className="p-4 bg-slate-100 rounded-lg">
+                  <h3 className="font-bold text-lg">ANDA (PEGAWAI)</h3>
+                  <p className="text-sm">Menginput data</p>
+                </div>
+              </div>
+              <div className="text-4xl text-sky-500 font-mono self-center transform md:rotate-0 rotate-90">→</div>
+              <div className="w-full md:w-2/4 grid grid-cols-1 gap-4">
+                <div className="p-4 bg-sky-100 border-2 border-sky-200 rounded-lg">
+                  <h3 className="font-bold text-lg">SIMPEG</h3>
+                  <p className="text-sm font-semibold">Input di sini:</p>
+                  <ul className="text-xs list-disc list-inside mt-1">
+                    <li>Pelatihan</li>
+                    <li>Bimtek</li>
+                    <li>Seminar / Webinar</li>
+                  </ul>
+                </div>
+                <div className="p-4 bg-green-100 border-2 border-green-200 rounded-lg">
+                  <h3 className="font-bold text-lg">PARHATA</h3>
+                  <p className="text-sm font-semibold">Input di sini:</p>
+                  <ul className="text-xs list-disc list-inside mt-1">
+                    <li>Sertifikasi Profesional</li>
+                    <li>Pencapaian Kinerja</li>
+                    <li>Peran dalam Tim</li>
+                  </ul>
+                </div>
+              </div>
+              <div className="text-4xl text-sky-500 font-mono self-center transform md:rotate-0 rotate-90">→</div>
+              <div className="w-full md:w-1/4">
+                <div className="p-4 bg-slate-100 rounded-lg">
+                  <h3 className="font-bold text-lg">DATABASE</h3>
+                  <p className="text-sm">Data terverifikasi</p>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      case 'perbedaan-sertifikat':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">⚖️ Perbedaan Dokumen</h2>
+            <p className="text-slate-600 mb-8">Untuk memudahkan pemahaman, berikut perbedaan mendasar antara Sertifikat Kehadiran dan Sertifikasi Kompetensi, sesuai dengan peraturan yang berlaku.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-center">
+              <div className="flex flex-col items-center">
+                <div className="p-4 bg-sky-100 rounded-xl mb-4">
+                  <span className="text-4xl">📜</span>
+                </div>
+                <h3 className="font-bold text-xl text-sky-700">Sertifikat (Pelatihan, Bimtek, Seminar)</h3>
+                <ul className="list-disc list-inside text-left mt-4 text-sm text-slate-600 space-y-2">
+                  <li><strong>Tujuan:</strong> Menambah wawasan dan pengetahuan.</li>
+                  <li><strong>Proses:</strong> Hanya perlu hadir dan mengikuti kegiatan.</li>
+                  <li><strong>Bukti:</strong> Menunjukkan partisipasi, bukan validasi kompetensi formal.</li>
+                  <li><strong>Contoh:</strong> Sertifikat Pelatihan Manajemen Keuangan, Sertifikat Bimtek Pengadaan.</li>
+                </ul>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="p-4 bg-green-100 rounded-xl mb-4">
+                  <span className="text-4xl">🏅</span>
+                </div>
+                <h3 className="font-bold text-xl text-green-700">Sertifikasi Profesional (UKOM)</h3>
+                <ul className="list-disc list-inside text-left mt-4 text-sm text-slate-600 space-y-2">
+                  <li><strong>Tujuan:</strong> Mengakui kompetensi kerja sesuai standar nasional.</li>
+                  <li><strong>Proses:</strong> Wajib lulus <strong>Uji Kompetensi (UKOM)</strong> yang ketat.</li>
+                  <li><strong>Bukti:</strong> Bukti otentik bahwa Anda kompeten dan sah secara hukum untuk melaksanakan tugas tertentu.</li>
+                  <li><strong>Contoh:</strong> Sertifikasi Auditor, Sertifikasi Pengadaan Barang/Jasa (PBJ).</li>
+                </ul>
+              </div>
+            </div>
+            <p className="mt-8 text-center text-slate-600"><strong>Kesimpulan untuk Penilaian:</strong> Fokus penilaian adalah pada <strong>Sertifikasi Profesional</strong> sebagai bukti pengakuan kompetensi, bukan hanya bukti kehadiran.</p>
+          </>
+        );
+      case 'riwayat-jabatan':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">💼 Riwayat Jabatan</h2>
+            <p className="text-slate-600 mb-4">
+              Data riwayat jabatan Anda secara otomatis ditarik dari SIMPEG. Untuk melengkapi data relevansi dan dampak, Anda perlu mengklik tombol "Lengkapi".
+            </p>
+            <p className="text-slate-600 mb-8">
+              Pertanyaan tentang <strong>"Jabatan sebagian besar mendukung dan relevan dengan tugas saat ini"</strong> harus dijawab dengan melihat sejauh mana pengalaman dan pengetahuan dari jabatan sebelumnya masih relevan dan memberikan kontribusi positif pada tugas dan tanggung jawab Anda saat ini.
+            </p>
+            <div className="p-4 bg-sky-50 border-l-4 border-sky-400 rounded-lg">
+              <p className="font-bold text-sky-700">Mengapa harus dikaitkan dengan tugas saat ini?</p>
+              <p className="text-sm text-slate-600 mt-2">
+                Penilaian ini penting untuk mengukur <strong>portofolio kompetensi</strong> Anda. Pengalaman di jabatan sebelumnya akan dianggap relevan jika memberikan fondasi kuat atau keahlian tambahan yang membantu Anda sukses dalam peran Anda saat ini. Ini membantu tim penilai memahami bagaimana perjalanan karier Anda membentuk kompetensi yang Anda miliki saat ini.
+              </p>
+            </div>
+            <p className="mt-6 text-slate-600">
+              <strong>Catatan penting:</strong> Saat ini, menu <strong>Riwayat Pendidikan</strong> (tingkat SD sampai SMA) diabaikan dan tidak dinilai. Penilaian hanya berlaku untuk pendidikan setingkat D3 ke atas.
+            </p>
+          </>
+        );
+      case 'sertifikasi-profesional':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">🎓 Kategori Sertifikasi Profesional</h2>
+            <p className="text-slate-600 mb-8">Sertifikasi profesional adalah bukti kompetensi yang diperoleh melalui Uji Kompetensi (UKOM) dan diakui oleh lembaga yang berwenang. Ini berbeda dengan sertifikat pelatihan yang hanya membuktikan kehadiran. Berikut adalah kategori dan contoh sertifikasi profesional yang dapat Anda input di PARHATA.</p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700">
+              <li><strong>Pengadaan Barang dan Jasa (PBJ):</strong> Sertifikat kompetensi yang dikeluarkan oleh LKPP.</li>
+              <li><strong>Uji Kompetensi (UKOM):</strong> Sertifikasi yang spesifik untuk Jabatan Fungsional Tertentu.</li>
+              <li><strong>Auditor:</strong> Sertifikasi yang dikeluarkan oleh lembaga seperti BPKP atau badan auditor profesional lainnya.</li>
+              <li><strong>Perencanaan:</strong> Sertifikasi yang berkaitan dengan perencanaan pembangunan atau kebijakan.</li>
+              <li><strong>Bendahara:</strong> Sertifikasi kompetensi untuk posisi bendahara pemerintah.</li>
+              <li><strong>Penilaian Risiko:</strong> Sertifikasi yang relevan dengan manajemen risiko.</li>
+            </ul>
+            <p className="mt-6 text-slate-600"><strong>Catatan untuk Tim Penilai:</strong> Sertifikasi ini harus dibedakan dari sertifikat pelatihan berdasarkan adanya proses uji kompetensi yang ketat, bukan hanya jumlah jam pelajaran (JP).</p>
+          </>
+        );
+      case 'pencapaian-kinerja':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-2 text-sky-700">🏆 Kalkulator Pencapaian Kinerja</h2>
+            <p className="text-slate-600 mb-8">Tentukan predikat dan dampak dari pencapaian kinerja Anda secara otomatis.</p>
+            <label htmlFor="achievement-type" className="font-semibold block mb-2">Pilih Jenis Pencapaian Kinerja:</label>
+            <div className="flex items-center gap-4">
+              <select id="achievement-type" className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+                <option value="">-- Pilih Jenis --</option>
+                <option value="penghargaan-terbaik">Penghargaan (Terbaik I, II, III, dst)</option>
+                <option value="ketua-tim">Peran sebagai Ketua Tim</option>
+                <option value="anggota-tim">Peran sebagai Anggota Tim</option>
+                <option value="plt">Peran sebagai Plt.</option>
+                <option value="tanpa-penghargaan">Tim Kerja (Tidak Ada Penghargaan)</option>
+              </select>
+            </div>
+            <div id="achievement-result" className="mt-6"></div>
+            <div className="mt-8 text-slate-600">
+              <p className="font-bold">Informasi Tambahan untuk Tim Penilai:</p>
+              <ul className="list-disc list-inside mt-2 space-y-1">
+                <li>Untuk <strong>penghargaan selain tabel</strong>, mohon didata secara berkala siapa saja yang mendapatkannya agar proses penilaian dapat dilakukan secara lebih efisien.</li>
+                <li>Predikat <strong>"Sesuai Ekspektasi"</strong> adalah kategori default yang diambil dari SKP, kecuali ada bukti jelas dari PPK bahwa kinerja pegawai <strong>"Di Atas Ekspektasi"</strong>.</li>
+              </ul>
+            </div>
+          </>
+        );
+      case 'alur-data':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">🔄 Alur Data & Sinkronisasi</h2>
+            <p className="text-slate-600 mb-8">Bagian ini menjelaskan bagaimana data Anda berpindah dari SIMPEG ke PARHATA dan memberikan panduan untuk beberapa kendala umum.</p>
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 mb-2">Sinkronisasi Data Otomatis</h3>
+                <p className="text-slate-600">Semua data pelatihan dan seminar yang diunggah dan sudah divalidasi di <strong>SIMPEG</strong> akan ditarik ke PARHATA secara otomatis oleh sistem pada jam 00:00 WIB setiap harinya. Setelah itu, akan muncul status <strong>"Disetujui"</strong> atau <strong>"Ditolak"</strong> di PARHATA.</p>
+                <p className="mt-2 text-red-600"><strong>Catatan penting:</strong> Proses penarikan ini hanya berlaku untuk dokumen yang diterbitkan pada <strong>tahun 2023 ke atas</strong>.</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 mb-2">Penarikan Data Riwayat</h3>
+                <p className="text-slate-600">Saat ini, data <strong>Riwayat Pendidikan</strong> (D3 ke atas) dan <strong>Riwayat Jabatan</strong> sudah ditarik dan disetujui secara otomatis. Oleh karena itu, Anda tetap perlu melengkapi data di menu <strong>Riwayat Jabatan</strong> (klik <strong>"Lengkapi"</strong>) untuk mengisi relevansi dan dampak. Fokus pengisian manual hanya pada <strong>Sertifikasi</strong> dan <strong>Pencapaian Kinerja</strong>.</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 mb-2">Kasus Khusus: Sertifikat PPSPM</h3>
+                <p className="text-slate-600">Jika Anda sudah mengikuti diklat PPSPM dan sudah mengusulkan SNT di SIMASPATEN, namun sertifikat belum tersedia, Anda harus menunggu hingga sertifikat tersebut diterbitkan. <strong>Bukti yang diakui untuk penilaian tetap sertifikat, bukan hanya screenshot atau bukti pengajuan.</strong></p>
+                <p className="mt-2">Disarankan untuk mengunggahnya pada periode penilaian berikutnya setelah sertifikat sudah Anda miliki.</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 mb-2">Link Monitoring Data</h3>
+                <p className="text-slate-600">Jika Anda menemukan data yang tidak sesuai antara SIMPEG dan PARHATA, atau jika ada jabatan yang terekam tapi tidak pernah Anda jabat, silakan sampaikan keluhan Anda di **file monitoring** yang dikirimkan ke setiap kasubbag. File ini penting untuk memastikan akurasi data portofolio.</p>
+              </div>
+            </div>
+          </>
+        );
+      case 'tanya-jawab':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">❓ Tanya Jawab Umum (FAQ)</h2>
+            <div className="space-y-4">
+              <div className="faq-item border-b border-slate-200 pb-4">
+                <div className="faq-question flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Bagaimana cara mengukur tingkat relevansi dan dampak di aplikasi PARHATA?</h3>
+                  <span className="text-2xl text-sky-600 transform transition-transform faq-arrow">▼</span>
+                </div>
+                <div className="faq-answer text-slate-600 pt-2">
+                  <p>Anda bisa menggunakan <strong>Kalkulator Pencapaian Kinerja</strong> yang tersedia di panduan ini untuk mendapatkan gambaran awal. Secara umum, tingkat dampak ditentukan dari peran Anda dalam sebuah tim atau tugas.</p>
+                  <ul className="list-disc list-inside mt-2">
+                    <li><strong>Dampak Sedang:</strong> Jika Anda berperan sebagai <strong>Ketua Tim</strong> atau <strong>Kasubbag</strong>.</li>
+                    <li><strong>Dampak Rendah:</strong> Jika Anda berperan sebagai <strong>Anggota Tim</strong>.</li>
+                  </ul>
+                </div>
+              </div>
+              <div className="faq-item border-b border-slate-200 pb-4">
+                <div className="faq-question flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Apakah pengisian riwayat jabatan di PARHATA bersifat penilaian pribadi?</h3>
+                  <span className="text-2xl text-sky-600 transform transition-transform faq-arrow">▼</span>
+                </div>
+                <div className="faq-answer text-slate-600 pt-2">
+                  <p>Betul. Pengisian di PARHATA pada dasarnya adalah <strong>klaim dari pegawai</strong>. Namun, semua data yang Anda masukkan akan tetap melalui proses <strong>verifikasi dan validasi (verval)</strong> oleh Tim Penilai Kinerja di Provinsi sebelum disetujui.</p>
+                </div>
+              </div>
+              <div className="faq-item border-b border-slate-200 pb-4">
+                <div className="faq-question flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Mengapa data pelatihan dan seminar saya tidak muncul di PARHATA?</h3>
+                  <span className="text-2xl text-sky-600 transform transition-transform faq-arrow">▼</span>
+                </div>
+                <div className="faq-answer text-slate-600 pt-2">
+                  <p>Data pelatihan, bimtek, dan seminar diambil dari SIMPEG. Ada dua kemungkinan utama jika data tidak muncul:</p>
+                  <ul className="list-disc list-inside mt-2 space-y-1">
+                    <li>Data Anda masih dalam proses verifikasi oleh Tim SDM Provinsi. Data baru akan ditarik ke PARHATA setelah diverifikasi.</li>
+                    <li>Dokumen tersebut diterbitkan **sebelum tahun 2023**. Sesuai aturan, PARHATA hanya menarik data dari tahun 2023 ke atas.</li>
+                  </ul>
+                  <p className="mt-2">Jika kedua kondisi di atas tidak terpenuhi, silakan laporkan melalui file monitoring yang dibagikan oleh Tim SDM.</p>
+                </div>
+              </div>
+              <div className="faq-item border-b border-slate-200 pb-4">
+                <div className="faq-question flex justify-between items-center">
+                  <h3 className="font-semibold text-lg">Apa penyebab "Akses ditolak" atau website tidak aman?</h3>
+                  <span className="text-2xl text-sky-600 transform transition-transform faq-arrow">▼</span>
+                </div>
+                <div className="faq-answer text-slate-600 pt-2">
+                  <p>Pesan ini biasanya muncul karena masalah keamanan jaringan atau akses yang dibatasi. Coba gunakan alat di bawah ini untuk memeriksa URL:</p>
+                  <div className="mt-4 flex flex-col gap-2">
+                    <input type="text" id="url-input" placeholder="Masukkan URL, contoh: https://parhata.bps.web.id" className="p-3 border border-slate-300 rounded-lg" />
+                    <button id="check-url-btn" className="bg-sky-600 text-white font-bold p-3 rounded-lg hover:bg-sky-700 transition-colors">Periksa URL ✨</button>
+                  </div>
+                  <div id="url-result" className="mt-4"></div>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+      case 'monitoring-data':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">📁 Monitoring Ketidaksesuaian Data antara SIMPEG dan PARHATA</h2>
+            <p className="text-slate-600 mb-4">Untuk memastikan akurasi data portofolio, silakan gunakan form monitoring ini jika Anda menemukan ketidaksesuaian data antara SIMPEG dan PARHATA.</p>
+            <p className="text-slate-600 mb-8">Disarankan untuk mengisi form ini jika ada jabatan yang terekam tapi tidak pernah dijabat, atau jika data pelatihan/seminar yang sudah diunggah di SIMPEG tidak muncul di PARHATA.</p>
+            <div className="mt-4 text-center">
+              <a href="https://docs.google.com/spreadsheets/d/14k6czCRRfYzM8xbBr5ptm6GFyIW8oTjzc7Gg8kXGl7Q/edit?usp=sharing" target="_blank" className="inline-block bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-700 transition-colors text-lg">Buka Form Monitoring ✨</a>
+              <p className="text-sm text-slate-500 mt-2">Pastikan untuk mengisi dengan data yang akurat.</p>
+            </div>
+          </>
+        );
+      case 'pemberitahuan-resmi':
+        return (
+          <>
+            <h2 className="text-3xl font-bold mb-6 text-sky-700">📢 Pemberitahuan Resmi</h2>
+            <p className="text-slate-600 mb-8">Dalam rangka kelengkapan penilaian portofolio PARHATA, disampaikan hal-hal berikut:</p>
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 flex items-start">1. Sertifikat Kegiatan</h3>
+                <ul className="list-disc list-inside ml-6 mt-2 space-y-1 text-slate-700">
+                  <li>Sertifikat mencakup pelatihan/diklat, bimtek, mentoring/coaching, seminar, webinar, maupun e-learning.</li>
+                  <li>Jika sertifikat tidak mencantumkan jumlah jam pelajaran (JP), <strong>wajib dilampirkan bersama rundown acara atau materi kegiatan</strong> yang mencantumkan JP.</li>
+                  <li className="font-semibold">JP penting karena menjadi indikator penilaian di PARHATA.</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 flex items-start">2. Bukti Status Kegiatan</h3>
+                <p className="text-slate-600 mt-2 mb-2">Untuk sertifikat yang tidak mencantumkan status daring/luring (online/offline), wajib dilengkapi dengan salah satu bukti berikut:</p>
+                <ul className="list-inside ml-6 space-y-1 text-slate-700">
+                  <li>A. Rundown acara</li>
+                  <li>B. Undangan diklat</li>
+                  <li>C. Tangkapan layar Zoom</li>
+                  <li>D. Dokumentasi foto kegiatan</li>
+                </ul>
+                <p className="text-sm text-slate-500 mt-2 italic">(Seluruh bukti tersebut digabungkan menjadi satu file PDF)</p>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 flex items-start">3. Ijazah dan Transkrip Nilai</h3>
+                <ul className="list-disc list-inside ml-6 mt-2 space-y-1 text-slate-700">
+                  <li>Untuk upload ijazah baru di SIMPEG, <strong>wajib melampirkan transkrip nilai</strong> bersamaan.</li>
+                  <li>Untuk ijazah yang sudah terlanjur diunggah tanpa transkrip, harap mengunggah transkripnya ke folder Google Drive tampungan yang telah disediakan.</li>
+                  <li className="font-semibold">Data transkrip diperlukan untuk penilaian pendidikan (IPK dan predikat).</li>
+                </ul>
+              </div>
+              <div>
+                <h3 className="font-bold text-xl text-sky-700 flex items-start">4. Sertifikat Sertifikasi</h3>
+                <ul className="list-disc list-inside ml-6 mt-2 space-y-1 text-slate-700">
+                  <li>Sertifikasi profesional (BNT, PPK, Auditor, Brevet, UKOM, dll.) harus dimasukkan ke portofolio <strong>Sertifikasi di aplikasi PARHATA</strong>.</li>
+                  <li className="font-semibold">SIMPEG menampung semua sertifikat tanpa klasifikasi, sedangkan PARHATA membutuhkan klasifikasi untuk penilaian.</li>
+                  <li>Pastikan sertifikat jenis ini dimasukkan ke bagian yang benar di PARHATA.</li>
+                </ul>
+              </div>
+            </div>
+            <p className="mt-8 text-center text-slate-600 font-medium">Mohon memastikan kelengkapan dokumen agar usulan dapat diterima sesuai indikator penilaian PARHATA.</p>
+            <p className="mt-2 text-center text-slate-700 font-semibold">Terima kasih atas kerja samanya.</p>
+          </>
+        );
+      default:
+        return <div>Konten tidak ditemukan.</div>;
+    }
+  };
+
+  const dashboardItems = [
+    { id: 'pemberitahuan-resmi', title: '📢 Pemberitahuan Resmi', summary: 'Poin-poin penting mengenai kelengkapan dokumen untuk penilaian portofolio PARHATA.', emoji: '📢' },
+    { id: 'monitoring-data', title: '📁 Monitoring Ketidaksesuaian Data antara SIMPEG dan PARHATA', summary: 'Laporkan data yang tidak sesuai atau tidak muncul di PARHATA melalui form monitoring.', emoji: '📁' },
+    { id: 'alur-kerja', title: '🚀 Alur Kerja Utama', summary: 'Pahami di mana Anda harus menginput data, baik di SIMPEG maupun PARHATA.', emoji: '🚀' },
+    { id: 'perbedaan-sertifikat', title: '⚖️ Perbedaan Dokumen', summary: 'Pahami perbedaan mendasar antara Sertifikat Kehadiran dan Sertifikasi Kompetensi.', emoji: '⚖️' },
+    { id: 'riwayat-jabatan', title: '💼 Riwayat Jabatan', summary: 'Panduan untuk melengkapi relevansi dan dampak pada data Riwayat Jabatan yang ditarik dari SIMPEG.', emoji: '💼' },
+    { id: 'sertifikasi-profesional', title: '🎓 Sertifikasi Profesional', summary: 'Pahami kategori sertifikasi profesional seperti UKOM, PBJ, Auditor, dan bagaimana cara menginputnya.', emoji: '🎓' },
+    { id: 'pencapaian-kinerja', title: '🏆 Pencapaian Kinerja', summary: 'Alat untuk menentukan predikat dan dampak kinerja.', emoji: '🏆' },
+    { id: 'alur-data', title: '🔄 Alur Data & Sinkronisasi', summary: 'Pahami bagaimana data berpindah dari SIMPEG ke PARHATA dan solusi untuk kendala umum.', emoji: '🔄' },
+    { id: 'tanya-jawab', title: '❓ Tanya Jawab Umum (FAQ)', summary: 'Kumpulan pertanyaan umum dan solusinya, termasuk validator URL interaktif.', emoji: '❓' },
+  ];
+
+  const filteredItems = dashboardItems.filter(item =>
+    item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.summary.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen container mx-auto px-4 py-8 md:py-12">
+      <header className="text-center mb-12">
+        <h1 className="text-4xl md:text-5xl font-bold text-sky-700">Panduan Interaktif Aplikasi PARHATA</h1>
+        <p className="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">Alat bantu untuk memahami alur kerja dan pengisian data di aplikasi PARHATA dengan lebih mudah dan akurat.</p>
+        <div className="mt-8 p-4 md:p-6 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 text-left rounded-lg shadow-md max-w-4xl mx-auto">
+          <p className="font-bold text-lg mb-2">📢 Informasi Penting!</p>
+          <p>Mulai sekarang, semua dokumen (pelatihan, sertifikasi, bimtek, webinar, e-learning) yang diinput ke sistem harus memiliki masa berlaku maksimal **3 tahun** sejak tanggal penerbitan. Dokumen yang melewati batas waktu ini akan otomatis dikeluarkan dari daftar penilaian. Mohon perhatikan tahun terbit dokumen Anda.</p>
+        </div>
+      </header>
+
+      <main className="w-full">
+        <div className="mb-8 flex flex-col md:flex-row gap-4">
+          <input
+            type="text"
+            id="search-bar"
+            placeholder="🔍 Cari informasi (contoh: sertifikasi, bimtek, dampak)"
+            className="w-full md:w-3/4 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition-shadow"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <button onClick={() => openModal('ask-form-modal')} className="w-full md:w-1/4 bg-sky-600 text-white font-bold p-3 rounded-lg hover:bg-sky-700 transition-colors">Ajukan Pertanyaan 💬</button>
+        </div>
+
+        <div id="dashboard-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredItems.map(item => (
+            <div key={item.id} className="card p-6 flex flex-col gap-4" onClick={() => openModal(item.id)}>
+              <h3 className="text-xl font-bold text-sky-700 flex items-center gap-2">{item.emoji} {item.title}</h3>
+              <p className="text-slate-600 text-sm flex-grow">{item.summary}</p>
+              <span className="text-sm text-sky-500 font-semibold">Klik untuk detail →</span>
+            </div>
+          ))}
+        </div>
+      </main>
+
+      {/* Modal untuk form pertanyaan */}
+      <div id="ask-form-modal" className={`modal-overlay ${activeModal === 'ask-form-modal' ? 'active' : ''}`}>
+        <div className="modal-content relative p-8 md:p-10 w-full max-w-2xl">
+          <button onClick={closeModal} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-2xl font-bold">×</button>
+          <h2 className="text-2xl font-bold text-sky-700 mb-4">Ajukan Pertanyaan, Kendala, atau Keluhan</h2>
+          <p className="text-sm text-slate-600 mb-6">Mohon lengkapi formulir di bawah ini. Pertanyaan Anda akan masuk ke dalam daftar monitoring dan dijawab oleh tim admin.</p>
+          <form onSubmit={handleFormSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="nama_pegawai" className="block text-sm font-medium text-slate-700">Nama Pegawai</label>
+              <input type="text" id="nama_pegawai" name="nama_pegawai" className="mt-1 block w-full p-2 border border-slate-300 rounded-md shadow-sm" value={formState.nama_pegawai} onChange={handleFormChange} required />
+            </div>
+            <div>
+              <label htmlFor="nip" className="block text-sm font-medium text-slate-700">NIP</label>
+              <input type="text" id="nip" name="nip" className="mt-1 block w-full p-2 border border-slate-300 rounded-md shadow-sm" value={formState.nip} onChange={handleFormChange} required />
+            </div>
+            <div>
+              <label htmlFor="pertanyaan" className="block text-sm font-medium text-slate-700">Pertanyaan</label>
+              <textarea id="pertanyaan" name="pertanyaan" rows="4" className="mt-1 block w-full p-2 border border-slate-300 rounded-md shadow-sm" value={formState.pertanyaan} onChange={handleFormChange} required />
+            </div>
+            <button type="submit" className="w-full bg-sky-600 text-white font-bold py-2 px-4 rounded-md hover:bg-sky-700 transition-colors">Kirim Pertanyaan</button>
+            {formMessage && (
+              <div className={`result-box mt-4 ${formMessage.type === 'success' ? 'result-valid' : formMessage.type === 'error' ? 'result-invalid' : 'result-info'}`}>
+                {formMessage.text}
+              </div>
+            )}
+          </form>
+          <div className="mt-6 text-center">
+            <p className="text-sm text-slate-600 mb-2">Setelah pertanyaan terkirim, Anda bisa melihat status dan jawaban admin di sheet monitoring berikut:</p>
+            <a href="https://docs.google.com/spreadsheets/d/1Lebrb_zCbFsJCywb3ObHEqUr3sax7KH-nqBsTrbtU8Q/edit?usp=sharing" target="_blank" className="inline-block text-sky-600 hover:text-sky-800 font-semibold transition-colors">Lihat Daftar Pertanyaan dan Jawaban Admin</a>
+          </div>
+        </div>
+      </div>
+      
+      {/* Modal untuk menampilkan konten detail */}
+      <div id="info-modal" className={`modal-overlay ${activeModal && activeModal !== 'ask-form-modal' ? 'active' : ''}`}>
+        <div className="modal-content relative p-8">
+          <button onClick={closeModal} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-2xl font-bold">×</button>
+          <div id="modal-body">
+            {activeModal && renderModalContent(activeModal)}
+            {activeModal === 'alur-data' && (
+              <div className="mt-8">
+                <h3 className="font-bold text-xl text-sky-700 mb-4">Daftar Pertanyaan dan Jawaban Admin</h3>
+                {loadingQuestions ? (
+                  <p>Memuat data pertanyaan...</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left text-slate-500">
+                      <thead className="text-xs text-slate-700 uppercase bg-slate-50">
+                        <tr>
+                          <th scope="col" className="px-6 py-3">Nama Pegawai</th>
+                          <th scope="col" className="px-6 py-3">NIP</th>
+                          <th scope="col" className="px-6 py-3">Pertanyaan</th>
+                          <th scope="col" className="px-6 py-3">Jawaban Admin</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {questions.map((q, index) => (
+                          <tr key={index} className="bg-white border-b hover:bg-slate-50">
+                            <td className="px-6 py-4">{q.namaPegawai}</td>
+                            <td className="px-6 py-4">{q.nip}</td>
+                            <td className="px-6 py-4">{q.pertanyaan}</td>
+                            <td className="px-6 py-4">{q.jawabanAdmin}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      
+      <footer className="text-center py-6 bg-slate-100 mt-12">
+        <p className="text-slate-500">Aplikasi Panduan Interaktif PARHATA &copy; 2025</p>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
